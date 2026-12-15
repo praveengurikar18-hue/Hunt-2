@@ -106,7 +106,7 @@
         </div>
         <div>
           <h2 id="waitTeamTitle" class="text-2xl font-extrabold text-white"></h2>
-          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Gather near the BMCRI starting desk. Your first randomized riddle will unlock automatically when organizers start the hunt.</p>
+          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Gather at the BMC Main Building starting lobby. Your first randomized riddle unlocks automatically when organizers start the clock.</p>
         </div>
 
         <div id="gpsStatusBanner" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs leading-relaxed"></div>
@@ -153,7 +153,7 @@
         <div id="clueCard" class="glass-card riddle-pattern rounded-3xl p-6 shadow-2xl border-emerald-500/30 space-y-5">
           <div class="flex items-center justify-between">
             <span id="clueStepLabel" class="px-3 py-1 text-xs font-extrabold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tracking-wide">CLUE #1</span>
-            <span class="text-[11px] font-medium text-slate-400">🎯 QR within 50m outside</span>
+            <span class="text-[11px] font-medium text-slate-400">🎯 60m Geofence Zone</span>
           </div>
 
           <p id="clueRiddleText" class="text-[17px] leading-relaxed font-medium text-slate-100"></p>
@@ -162,7 +162,7 @@
           <div id="hintSection" class="pt-4 border-t border-slate-800/80">
             <div id="unlockedHintBox" class="hidden p-3.5 rounded-2xl bg-cyan-950/60 border border-cyan-500/40 text-xs text-cyan-200 leading-relaxed"></div>
             <button id="unlockHintBtn" onclick="unlockCurrentHint()" class="hidden w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs text-amber-300 font-bold transition">
-              💡 Unlock Easier Hint (+5 min penalty)
+              💡 Unlock Pinpoint Hint (+5 min penalty)
             </button>
             <p id="hintCountdownText" class="text-[11px] text-slate-500 text-center font-medium"></p>
           </div>
@@ -195,7 +195,7 @@
         <div id="finishedCard" class="hidden glass-card border-2 border-emerald-500 rounded-3xl p-7 text-center space-y-4 shadow-2xl">
           <div class="text-5xl">🏆</div>
           <h2 class="text-2xl font-extrabold text-emerald-300">All Checkpoints Cleared!</h2>
-          <p class="text-xs text-slate-300 leading-relaxed">Your finishing timestamp is officially locked. Head back to the BMCRI Control Desk for prize verification.</p>
+          <p class="text-xs text-slate-300 leading-relaxed">Your finishing timestamp is officially locked at the BMC Basketball Court. Report to the Control Desk for prize verification.</p>
           <div id="finalSummaryStats" class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 font-mono text-xs text-emerald-300"></div>
         </div>
       </div>
@@ -255,20 +255,21 @@
           </div>
         </div>
 
-        <!-- Live Campus Map (Street + Satellite Aerial Toggle) -->
+        <!-- Live Campus Map (Satellite Aerial Default + Street Toggle + Fit Bounds) -->
         <div class="glass-card rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-white">Live Campus Map</h3>
-              <p class="text-[11px] text-slate-400">Green circles = QR geofence zones • Yellow dots = Live team GPS</p>
+              <h3 class="text-sm font-extrabold text-white">Live Campus Satellite Map</h3>
+              <p class="text-[11px] text-slate-400">Green circles = 60m QR geofence zones • Yellow dots = Live team GPS</p>
             </div>
-            <div class="flex gap-1.5">
-              <button onclick="setMapLayer('street')" id="btnMapStreet" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">Street View</button>
-              <button onclick="setMapLayer('satellite')" id="btnMapSat" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">🛰 Satellite Aerial</button>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="fitMapToCampus()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold">🎯 Fit All 8</button>
+              <button onclick="setMapLayer('satellite')" id="btnMapSat" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">🛰 Satellite Aerial</button>
+              <button onclick="setMapLayer('street')" id="btnMapStreet" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Street View</button>
               <button onclick="refreshAdminData()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">↻ Refresh</button>
             </div>
           </div>
-          <div id="adminMap" class="h-80 w-full rounded-xl overflow-hidden border border-slate-700/80 z-0"></div>
+          <div id="adminMap" class="h-96 w-full rounded-xl overflow-hidden border border-slate-700/80 z-0"></div>
         </div>
 
         <!-- Live Ranked Leaderboard -->
@@ -305,7 +306,7 @@
       <div id="sub_teams" class="admin-sub hidden space-y-4">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-extrabold text-emerald-400">Generate / Shuffle Routes for 55 Team Chits (BMC-01 to BMC-55)</h3>
-          <p class="text-xs text-slate-400">Automatically adapts to however many locations are currently marked <strong>Active</strong> (5, 6, 7, or 8 stops) so teams scatter evenly right from the start.</p>
+          <p class="text-xs text-slate-400">Staggers all 55 teams evenly across the first 7 locations at flag-off, and locks <strong>BMC Basketball Court & Dissection Hall</strong> as the <strong>final checkpoint (#8)</strong> for every team.</p>
           <button onclick="generateBalanced55Teams()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950">Generate / Reset 55 Balanced Routes</button>
         </div>
 
@@ -321,7 +322,7 @@
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
               <h3 class="text-sm font-extrabold text-cyan-400">Locations, Exact QR Coordinates & Riddles</h3>
-              <p class="text-xs text-slate-400">Stand where you stick the QR code and tap <strong>"📍 Use My Exact GPS"</strong>, or paste coordinates from Google Maps.</p>
+              <p class="text-xs text-slate-400">Stand where you stick the QR code and tap <strong>"📍 Use My Exact GPS"</strong>, or adjust coordinates/radius anytime.</p>
             </div>
             <button onclick="addNewLocationPrompt()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-extrabold text-slate-950">+ Add Location</button>
           </div>
@@ -335,7 +336,7 @@
           <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
             <div>
               <h3 class="text-sm font-extrabold text-white">Printable QR Codes (Active Locations Only)</h3>
-              <p class="text-xs text-slate-400">Print 2 copies per location and place within 50m outside each building.</p>
+              <p class="text-xs text-slate-400">Print 2 copies per location and place inside each 60m geofence zone.</p>
             </div>
             <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950">🖨 Print QR Sheet</button>
           </div>
@@ -363,12 +364,14 @@
     const SUPABASE_URL = "https://sccuwmxdqkpiwlbnnhut.supabase.co/rest/v1/";
     const SUPABASE_ANON_KEY = "sb_publishable_nVzOs72a7SKX5-kjbib-aA_tUToKK8j";
     const MIN_SECONDS_BETWEEN_SCANS = 40;
+    const FINAL_LOCATION_ID = "LOC_BMC_FINAL";
     // =========================================================================
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let gameConfig = null;
     let locationsMap = {};
+    let allTeamsCache = [];
     let currentTeam = null;
     let deviceToken = localStorage.getItem("bmcri_device_token") || crypto.randomUUID();
     localStorage.setItem("bmcri_device_token", deviceToken);
@@ -384,9 +387,10 @@
     let streetTileLayer = null;
     let satTileLayer = null;
     let mapMarkers = [];
+    let campusBounds = null;
 
     // =========================================================================
-    // 2. INITIALIZATION & REALTIME LISTENERS
+    // 2. INITIALIZATION, REALTIME LISTENERS & SCREEN WAKE-UP GPS PING
     // =========================================================================
     async function initApp() {
       await loadConfigAndLocations();
@@ -399,6 +403,25 @@
         await loadTeamSession(savedTeamCode, false);
       }
     }
+
+    // Immediately force a fresh GPS ping whenever phone screen wakes up or tab returns
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentTeam && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            currentGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            gpsPermissionState = "ALLOWED";
+            db.from("teams").update({
+              last_lat: currentGPS.lat,
+              last_lng: currentGPS.lng,
+              gps_status: "ALLOWED"
+            }).eq("team_code", currentTeam.team_code);
+          },
+          () => {},
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+        );
+      }
+    });
 
     async function loadConfigAndLocations() {
       const [{ data: cfg }, { data: locs }] = await Promise.all([
@@ -421,8 +444,12 @@
         .on("postgres_changes", { event: "*", schema: "public", table: "locations" }, async () => {
           await loadConfigAndLocations();
           if (currentTeam) renderPlayerView();
+          if (!document.getElementById("adminView").classList.contains("hidden")) {
+            renderAdminMap(allTeamsCache);
+          }
         })
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "teams" }, payload => {
+          // Update active player session if matched
           if (currentTeam && payload.new.team_code === currentTeam.team_code) {
             if (payload.new.device_token && payload.new.device_token !== deviceToken) {
               logoutTeam();
@@ -431,6 +458,15 @@
             }
             currentTeam = payload.new;
             renderPlayerView();
+          }
+          // Live update Admin Map & Leaderboard in real time
+          const idx = allTeamsCache.findIndex(t => t.team_code === payload.new.team_code);
+          if (idx !== -1) allTeamsCache[idx] = payload.new;
+          if (!document.getElementById("adminView").classList.contains("hidden")) {
+            renderAdminMap(allTeamsCache);
+            renderAdminLeaderboard(allTeamsCache);
+            document.getElementById("kpiGpsTeams").textContent = allTeamsCache.filter(t => t.gps_status === "ALLOWED").length;
+            document.getElementById("kpiFinishedTeams").textContent = allTeamsCache.filter(t => t.finished_at).length;
           }
         })
         .subscribe();
@@ -442,7 +478,7 @@
         WAITING: "Lobby Open • Waiting for Flag-Off",
         ACTIVE: "HUNT LIVE • Good Luck!",
         PAUSED: "HUNT PAUSED BY ORGANIZERS",
-        ENDED: "HUNT ENDED • Report to BMCRI Desk"
+        ENDED: "HUNT ENDED • Report to BMC Control Desk"
       };
       document.getElementById("headerStatus").textContent = statusMap[gameConfig.status] || gameConfig.status;
       const dot = document.getElementById("livePulseDot");
@@ -532,7 +568,7 @@
           }
         },
         () => {},
-        { enableHighAccuracy: true, maximumAge: 15000 }
+        { enableHighAccuracy: true, maximumAge: 10000 }
       );
     }
 
@@ -572,7 +608,6 @@
       document.getElementById("hudModeBadge").textContent = gpsPermissionState === "ALLOWED" ? "📍 GPS Geofence Active" : "📸 Landmark Selfie Mode";
       document.getElementById("hudProgress").textContent = `${currentTeam.current_step}/${totalSteps}`;
 
-      // Render Visual Stepper
       const stepper = document.getElementById("stepStepperBar");
       stepper.innerHTML = Array.from({ length: totalSteps }, (_, idx) => {
         const done = idx < currentTeam.current_step;
@@ -602,7 +637,9 @@
       const locObj = locationsMap[targetLocId];
       const riddleIdx = (currentTeam.riddle_indices[step] || 0) % locObj.riddles.length;
 
-      document.getElementById("clueStepLabel").textContent = `CLUE #${step + 1} OF ${totalSteps}`;
+      document.getElementById("clueStepLabel").textContent = step === totalSteps - 1
+        ? `FINAL CLUE (#${step + 1} OF ${totalSteps})`
+        : `CLUE #${step + 1} OF ${totalSteps}`;
       document.getElementById("clueRiddleText").textContent = `"${locObj.riddles[riddleIdx]}"`;
 
       if (locObj.is_bypassed) {
@@ -626,7 +663,7 @@
       const cdText = document.getElementById("hintCountdownText");
 
       if (hintsUsed.includes(step)) {
-        unlockedBox.textContent = `💡 HINT: ${locObj.hint_text}`;
+        unlockedBox.textContent = `💡 PINPOINT HINT: ${locObj.hint_text}`;
         unlockedBox.classList.remove("hidden");
         btn.classList.add("hidden");
         cdText.classList.add("hidden");
@@ -645,12 +682,12 @@
         btn.classList.add("hidden");
         cdText.classList.remove("hidden");
         const remMins = Math.ceil((requiredSec - elapsedSec) / 60);
-        cdText.textContent = `Stuck? Optional hint unlocks in ${remMins} min`;
+        cdText.textContent = `Stuck searching? Pinpoint hint unlocks in ${remMins} min`;
       }
     }
 
     async function unlockCurrentHint() {
-      if (!confirm("Unlock an easier hint for this location? This adds a +5 minute penalty to your final clock.")) return;
+      if (!confirm("Unlock the exact pinpoint hint for this location? This adds a +5 minute penalty to your final clock.")) return;
       const step = currentTeam.current_step;
       const updatedHints = [...(currentTeam.hints_used || []), step];
       const updatedPenalty = (currentTeam.penalty_seconds || 0) + (gameConfig.hint_penalty_seconds || 300);
@@ -698,7 +735,7 @@
         return showToast("Invalid QR code! Make sure you are scanning an official BMCRI Hunt QR.", "error");
       }
       if (matchedLoc.id !== expectedLocId) {
-        return showToast(`Wrong stop! That QR is for ${matchedLoc.name}, which is not your current clue.`, "error");
+        return showToast(`Wrong stop! That QR belongs to ${matchedLoc.name}, which is not your current clue.`, "error");
       }
 
       if (currentTeam.last_scan_at) {
@@ -711,7 +748,7 @@
       if (gpsPermissionState === "ALLOWED" && currentGPS) {
         const dist = getDistanceMeters(currentGPS.lat, currentGPS.lng, matchedLoc.lat, matchedLoc.lng);
         if (dist > matchedLoc.radius_meters) {
-          return showToast(`GPS check failed (${Math.round(dist)}m away). Move closer to ${matchedLoc.name}!`, "error");
+          return showToast(`GPS check failed (${Math.round(dist)}m away; limit is ${matchedLoc.radius_meters}m). Move closer to ${matchedLoc.name}!`, "error");
         }
         if (!navigator.onLine) {
           openSelfieFallback(step, matchedLoc, "PHOTO_OFFLINE", dist);
@@ -842,7 +879,7 @@
     }
 
     // =========================================================================
-    // 5. ADMIN PANEL & MULTI-ORGANIZER CONTROLS
+    // 5. ADMIN PANEL, CONFINED SATELLITE MAP & MULTI-ORGANIZER CONTROLS
     // =========================================================================
     function switchTab(tab) {
       document.getElementById("playerView").classList.toggle("hidden", tab !== "player");
@@ -853,7 +890,7 @@
       if (sessionStorage.getItem("bmcri_admin_ok") === "1") {
         switchTab("admin");
         refreshAdminData();
-        setTimeout(() => leafletMap?.invalidateSize(), 250);
+        setTimeout(() => { leafletMap?.invalidateSize(); fitMapToCampus(); }, 250);
         return;
       }
       const pin = prompt("Enter Organizer Admin PIN:");
@@ -861,7 +898,7 @@
         sessionStorage.setItem("bmcri_admin_ok", "1");
         switchTab("admin");
         refreshAdminData();
-        setTimeout(() => leafletMap?.invalidateSize(), 250);
+        setTimeout(() => { leafletMap?.invalidateSize(); fitMapToCampus(); }, 250);
       } else if (pin !== null) {
         alert("Incorrect Admin PIN.");
       }
@@ -874,7 +911,7 @@
         const active = btn.dataset.sub === subName;
         btn.className = `admin-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold ${active ? "bg-emerald-500 text-slate-950" : "bg-slate-800/80 text-slate-300"}`;
       });
-      if (subName === "control") setTimeout(() => leafletMap?.invalidateSize(), 200);
+      if (subName === "control") setTimeout(() => { leafletMap?.invalidateSize(); fitMapToCampus(); }, 200);
     }
 
     async function refreshAdminData() {
@@ -887,20 +924,19 @@
         db.from("scan_logs").select("*").order("scanned_at", { ascending: false })
       ]);
 
-      const teamList = teams || [];
+      allTeamsCache = teams || [];
       const logList = logs || [];
 
-      // Update Top KPIs
-      document.getElementById("kpiActiveTeams").textContent = `${teamList.filter(t => t.device_token).length} / ${teamList.length}`;
-      document.getElementById("kpiFinishedTeams").textContent = teamList.filter(t => t.finished_at).length;
-      document.getElementById("kpiGpsTeams").textContent = teamList.filter(t => t.gps_status === "ALLOWED").length;
+      document.getElementById("kpiActiveTeams").textContent = `${allTeamsCache.filter(t => t.device_token).length} / ${allTeamsCache.length}`;
+      document.getElementById("kpiFinishedTeams").textContent = allTeamsCache.filter(t => t.finished_at).length;
+      document.getElementById("kpiGpsTeams").textContent = allTeamsCache.filter(t => t.gps_status === "ALLOWED").length;
       const pendingPhotos = logList.filter(l => l.photo_data && l.review_status === "PENDING_REVIEW").length;
       document.getElementById("kpiPendingPhotos").textContent = pendingPhotos;
 
-      renderAdminLeaderboard(teamList);
-      renderAdminMap(teamList);
+      renderAdminLeaderboard(allTeamsCache);
+      renderAdminMap(allTeamsCache, true);
       renderPhotoAuditFeed(logList);
-      renderTeamEditor(teamList);
+      renderTeamEditor(allTeamsCache);
       renderLocationEditor();
       renderPrintableQRs();
     }
@@ -916,37 +952,49 @@
       refreshAdminData();
     }
 
-    function renderAdminMap(teams) {
+    function renderAdminMap(teams, autoFit = false) {
+      const activeLocs = Object.values(locationsMap).filter(l => l.is_active);
       if (!leafletMap) {
-        leafletMap = L.map("adminMap").setView([12.9622, 77.5740], 16);
-        streetTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          attribution: "© OpenStreetMap © CARTO",
-          maxZoom: 20
-        });
+        leafletMap = L.map("adminMap", { minZoom: 15, maxZoom: 21 }).setView([12.9612, 77.5740], 16);
         satTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
           attribution: "© Esri Satellite",
-          maxZoom: 19
+          maxNativeZoom: 19,
+          maxZoom: 21
         });
-        streetTileLayer.addTo(leafletMap);
+        streetTileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "© OpenStreetMap © CARTO",
+          maxZoom: 21
+        });
+        satTileLayer.addTo(leafletMap);
       }
-      setTimeout(() => leafletMap.invalidateSize(), 200);
 
       mapMarkers.forEach(m => m.remove());
       mapMarkers = [];
 
-      Object.values(locationsMap).filter(l => l.is_active).forEach(loc => {
+      const coordPoints = [];
+      activeLocs.forEach(loc => {
+        coordPoints.push([loc.lat, loc.lng]);
         const circle = L.circle([loc.lat, loc.lng], {
           radius: loc.radius_meters,
-          color: "#10b981",
+          color: loc.id === FINAL_LOCATION_ID ? "#38bdf8" : "#10b981",
           weight: 2,
-          fillColor: "#10b981",
-          fillOpacity: 0.16
+          fillColor: loc.id === FINAL_LOCATION_ID ? "#38bdf8" : "#10b981",
+          fillOpacity: 0.18
         }).addTo(leafletMap);
         circle.bindPopup(`<b>${loc.name}</b><br>Geofence: ${loc.radius_meters}m`);
         mapMarkers.push(circle);
       });
 
+      if (coordPoints.length > 0) {
+        campusBounds = L.latLngBounds(coordPoints);
+        leafletMap.setMaxBounds(campusBounds.pad(0.65));
+        if (autoFit) fitMapToCampus();
+      }
+
       teams.filter(t => t.last_lat && t.last_lng).forEach(t => {
+        const nextLocName = t.current_step < t.route_order.length
+          ? (locationsMap[t.route_order[t.current_step]]?.name || "Next Stop")
+          : "FINISHED";
         const marker = L.circleMarker([t.last_lat, t.last_lng], {
           radius: 7,
           color: "#060b14",
@@ -954,9 +1002,16 @@
           fillColor: "#fbbf24",
           fillOpacity: 1
         }).addTo(leafletMap);
-        marker.bindPopup(`<b>${t.team_code}</b> (${t.team_name})<br>Progress: ${t.current_step}/${t.route_order.length}`);
+        marker.bindPopup(`<b>${t.team_code}</b> (${t.team_name})<br>Progress: ${t.current_step}/${t.route_order.length}<br>Heading to: ${nextLocName}`);
         mapMarkers.push(marker);
       });
+    }
+
+    function fitMapToCampus() {
+      if (leafletMap && campusBounds) {
+        leafletMap.invalidateSize();
+        leafletMap.fitBounds(campusBounds, { padding: [36, 36], maxZoom: 17 });
+      }
     }
 
     function setMapLayer(type) {
@@ -1066,21 +1121,24 @@
       refreshAdminData();
     }
 
+    // Stagger first 7 locations across 55 teams, always ending at LOC_BMC_FINAL
     async function generateBalanced55Teams() {
       const activeLocs = Object.values(locationsMap).filter(l => l.is_active);
       if (activeLocs.length < 2) return alert("Keep at least 2 locations active!");
-      if (!confirm(`Generate 55 balanced routes across the ${activeLocs.length} active locations? This resets current team progress.`)) return;
 
-      const baseIds = activeLocs.map(l => l.id);
+      const hasFinalStop = activeLocs.some(l => l.id === FINAL_LOCATION_ID);
+      const roamingIds = activeLocs.filter(l => l.id !== FINAL_LOCATION_ID).map(l => l.id);
+
+      if (!confirm(`Generate 55 balanced routes across ${activeLocs.length} active locations${hasFinalStop ? " (all finishing at BMC Basketball Court)" : ""}? This resets current team progress.`)) return;
+
       const rows = [];
-
       for (let i = 1; i <= 55; i++) {
         const code = `BMC-${String(i).padStart(2, "0")}`;
-        const offset = (i - 1) % baseIds.length;
-        let shifted = [...baseIds.slice(offset), ...baseIds.slice(0, offset)];
+        const offset = (i - 1) % roamingIds.length;
+        const shifted = [...roamingIds.slice(offset), ...roamingIds.slice(0, offset)];
         const startStop = shifted[0];
-        const restStops = shifted.slice(1).sort(() => Math.random() - 0.5);
-        const finalRoute = [startStop, ...restStops];
+        const middleStops = shifted.slice(1).sort(() => Math.random() - 0.5);
+        const finalRoute = hasFinalStop ? [startStop, ...middleStops, FINAL_LOCATION_ID] : [startStop, ...middleStops];
         const riddleIndices = finalRoute.map(id => Math.floor(Math.random() * locationsMap[id].riddles.length));
 
         rows.push({
@@ -1100,7 +1158,7 @@
 
       await db.from("scan_logs").delete().neq("id", 0);
       await db.from("teams").upsert(rows);
-      alert(`55 teams generated across ${activeLocs.length} active locations!`);
+      alert(`55 balanced routes generated! Every team finishes at BMC Basketball Court & Dissection Hall.`);
       refreshAdminData();
     }
 
@@ -1128,6 +1186,7 @@
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
               <span class="font-extrabold text-white text-sm">${loc.name}</span>
+              ${loc.id === FINAL_LOCATION_ID ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">FINAL STOP (#8)</span>` : ""}
               <span class="text-[11px] font-mono text-slate-400 ml-2">(${loc.id})</span>
             </div>
             <div class="flex gap-3 text-xs font-semibold">
@@ -1140,11 +1199,13 @@
             </div>
           </div>
 
-          <!-- Exact QR Coordinates Row -->
+          <!-- Exact QR Coordinates & Radius Row -->
           <div class="flex flex-wrap items-center gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 text-xs">
             <span class="text-slate-400 font-semibold">QR Pin:</span>
             <input id="lat_${loc.id}" type="number" step="any" value="${loc.lat}" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 w-28 font-mono" />
             <input id="lng_${loc.id}" type="number" step="any" value="${loc.lng}" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 w-28 font-mono" />
+            <span class="text-slate-400 font-semibold ml-1">Radius (m):</span>
+            <input id="rad_${loc.id}" type="number" value="${loc.radius_meters}" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 w-16 font-mono" />
             <button onclick="captureExactLocationGPS('${loc.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold hover:bg-cyan-500/30">
               📍 Use My Exact GPS
             </button>
@@ -1154,7 +1215,7 @@
             ${loc.riddles.map((r, idx) => `
               <textarea id="rid_${loc.id}_${idx}" rows="2" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs text-slate-200">${r}</textarea>
             `).join("")}
-            <input id="hint_${loc.id}" value="${loc.hint_text}" class="w-full p-2.5 rounded-xl bg-slate-900 border border-cyan-900/60 text-xs text-cyan-200" placeholder="Timed Hint Text" />
+            <input id="hint_${loc.id}" value="${loc.hint_text}" class="w-full p-2.5 rounded-xl bg-slate-900 border border-cyan-900/60 text-xs text-cyan-200" placeholder="Pinpoint Hint Text (+5m penalty)" />
           </div>
           <button onclick="saveLocationDetails('${loc.id}', ${loc.riddles.length})" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Save Coordinates & Riddles</button>
         </div>
@@ -1165,8 +1226,8 @@
       if (!navigator.geolocation) return alert("GPS not supported on this device.");
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          document.getElementById(`lat_${locId}`).value = pos.coords.latitude.toFixed(6);
-          document.getElementById(`lng_${locId}`).value = pos.coords.longitude.toFixed(6);
+          document.getElementById(`lat_${locId}`).value = pos.coords.latitude.toFixed(7);
+          document.getElementById(`lng_${locId}`).value = pos.coords.longitude.toFixed(7);
           showToast("Captured your exact GPS! Click 'Save Coordinates & Riddles' to lock it in.", "success");
         },
         () => alert("Could not fetch GPS. Make sure location permission is enabled."),
@@ -1187,13 +1248,14 @@
       const hint_text = document.getElementById(`hint_${id}`).value.trim();
       const lat = parseFloat(document.getElementById(`lat_${id}`).value);
       const lng = parseFloat(document.getElementById(`lng_${id}`).value);
-      await db.from("locations").update({ riddles: updatedRiddles, hint_text, lat, lng }).eq("id", id);
+      const radius_meters = parseInt(document.getElementById(`rad_${id}`).value) || 60;
+      await db.from("locations").update({ riddles: updatedRiddles, hint_text, lat, lng, radius_meters }).eq("id", id);
       showToast("Coordinates & riddles saved live!", "success");
       refreshAdminData();
     }
 
     async function addNewLocationPrompt() {
-      const name = prompt("New Location Name (e.g., Vanivilas Hospital Gate):");
+      const name = prompt("New Location Name:");
       if (!name) return;
       const lat = parseFloat(prompt("Latitude (e.g., 12.9630):"));
       const lng = parseFloat(prompt("Longitude (e.g., 77.5750):"));
@@ -1201,7 +1263,7 @@
       const id = "LOC_" + Date.now();
       const secret_key = "BMC-QR-" + Math.floor(100 + Math.random() * 900);
       await db.from("locations").insert({
-        id, name, secret_key, lat, lng, radius_meters: 120, is_active: true,
+        id, name, secret_key, lat, lng, radius_meters: 60, is_active: true,
         riddles: ["Enter Riddle 1 for " + name, "Enter Riddle 2 for " + name],
         hint_text: "Head toward " + name
       });
