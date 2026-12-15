@@ -736,33 +736,83 @@
       vp.classList.remove("hidden");
       btn.textContent = "✖ CLOSE CAMERA";
 
-      try {
-        html5QrScanner = new Html5QrCode("qrCameraViewport");
-        const onScanSuccess = async (decodedText) => {
-          try { await html5QrScanner.stop(); } catch (e) {}
-          vp.classList.add("hidden");
-          btn.textContent = "📷 SCAN LOCATION QR CODE";
-          processScannedQRCode(decodedText.trim());
+            try {
+        vp.innerHTML = `<video id="qrNativeVideo" playsinline autoplay muted style="width:100%;height:280px;object-fit:cover;display:block;background:#000;"></video>`;
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        const videoEl = document.getElementById("qrNativeVideo");
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        let scanning = true;
+        html5QrScanner = {
+          isScanning: true,
+          stop: async () => {
+            scanning = false;
+            stream.getTracks().forEach(t => t.stop());
+            vp.innerHTML = "";
+          }
         };
 
-        const config = { fps: 12, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 };
+        const handleCodeFound = async (rawCode) => {
+          if (!scanning) return;
+          await html5QrScanner.stop();
+          vp.classList.add("hidden");
+          btn.textContent = "📷 SCAN LOCATION QR CODE";
+          processScannedQRCode(rawCode.trim());
+        };
 
-        // Try enumerating back camera first (fixes Samsung multi-camera bug)
-        let cameraTarget = { facingMode: "environment" };
-        try {
-          const devices = await Html5Qrcode.getCameras();
-          if (devices && devices.length > 0) {
-            const backCam = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
-            cameraTarget = backCam.id;
+        if ("BarcodeDetector" in window) {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          const scanLoop = async () => {
+            if (!scanning) return;
+            try {
+              if (videoEl.readyState >= 2) {
+                const codes = await detector.detect(videoEl);
+                if (codes.length > 0 && codes[0].rawValue) {
+                  return handleCodeFound(codes[0].rawValue);
+                }
+              }
+            } catch (e) {}
+            requestAnimationFrame(scanLoop);
+          };
+          requestAnimationFrame(scanLoop);
+        } else {
+          // Lightweight fallback for older iPhones without BarcodeDetector
+          if (typeof window.jsQR === "undefined") {
+            await new Promise((res, rej) => {
+              const s = document.createElement("script");
+              s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+              s.onload = res;
+              s.onerror = () => rej(new Error("Offline/CDN blocked on iOS fallback"));
+              document.head.appendChild(s);
+            });
           }
-        } catch (camErr) {}
-
-        await html5QrScanner.start(cameraTarget, config, onScanSuccess);
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const scanLoop = () => {
+            if (!scanning) return;
+            if (videoEl.readyState >= 2) {
+              canvas.width = videoEl.videoWidth;
+              canvas.height = videoEl.videoHeight;
+              ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+              if (code && code.data) return handleCodeFound(code.data);
+            }
+            requestAnimationFrame(scanLoop);
+          };
+          requestAnimationFrame(scanLoop);
+        }
       } catch (err) {
         vp.classList.add("hidden");
+        vp.innerHTML = "";
         btn.textContent = "📷 SCAN LOCATION QR CODE";
-        showToast(`Camera error (${err?.name || "Blocked"}): Open in Chrome/Safari and allow Camera access.`, "error");
+        showToast(`Camera error: ${err?.message || err?.name || "Blocked"}`, "error");
       }
+
     }
 
 
