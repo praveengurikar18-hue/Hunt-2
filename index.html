@@ -956,17 +956,21 @@
       location.reload();
     }
 
+        let toastTimer = null;
     function showToast(msg, type) {
       const box = document.getElementById("toastBox");
-      box.className = "mb-5 p-4 rounded-2xl text-sm font-semibold shadow-2xl " + (
-        type === "error" ? "bg-red-950/90 border border-red-500 text-red-200" :
-        type === "warn" ? "bg-amber-950/90 border border-amber-500 text-amber-200" :
-        "bg-emerald-950/90 border border-emerald-500 text-emerald-200"
+      if (toastTimer) clearTimeout(toastTimer);
+      box.className = "mb-5 p-4 rounded-2xl text-sm font-semibold shadow-2xl cursor-pointer " + (
+        type === "error" ? "bg-red-950/95 border-2 border-red-500 text-red-100" :
+        type === "warn" ? "bg-amber-950/95 border-2 border-amber-500 text-amber-100" :
+        "bg-emerald-950/95 border-2 border-emerald-500 text-emerald-100"
       );
-      box.textContent = msg;
+      box.innerHTML = `<div class="flex justify-between items-start gap-3"><span>${msg}</span><span class="text-xs opacity-75 shrink-0">✕</span></div>`;
+      box.onclick = () => box.classList.add("hidden");
       box.classList.remove("hidden");
-      setTimeout(() => box.classList.add("hidden"), 6500);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), type === "success" ? 5000 : 12000);
     }
+
 
     // =========================================================================
     // 5. ADMIN PANEL, CONFINED SATELLITE MAP & MULTI-ORGANIZER CONTROLS
