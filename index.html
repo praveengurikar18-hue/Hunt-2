@@ -838,7 +838,7 @@
       if (gpsPermissionState === "ALLOWED" && currentGPS) {
         const dist = getDistanceMeters(currentGPS.lat, currentGPS.lng, matchedLoc.lat, matchedLoc.lng);
         if (dist > matchedLoc.radius_meters) {
-          return showToast(`GPS check failed (${Math.round(dist)}m away; limit is ${matchedLoc.radius_meters}m). Move closer to ${matchedLoc.name}!`, "error");
+          return showToast(`GPS check failed (${Math.round(dist)}m away). Move closer to ${matchedLoc.name}!`, "error");
         }
         if (!navigator.onLine) {
           openSelfieFallback(step, matchedLoc, "PHOTO_OFFLINE", dist);
