@@ -279,16 +279,19 @@
           <h3 class="text-sm font-extrabold text-white mb-3">Live Leaderboard (Ranked by Checkpoints, then Net Time)</h3>
           <div class="overflow-x-auto max-h-96">
             <table class="w-full text-left text-xs">
-              <thead class="text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th class="py-2.5">Rank / Code</th>
-                  <th>Team Name</th>
-                  <th>Progress</th>
-                  <th>Heading To</th>
-                  <th>Status</th>
-                  <th>Controls</th>
-                </tr>
-              </thead>
+                         <thead class="text-slate-400 border-b border-slate-800">
+             <tr>
+               <th class="py-2.5">Rank / Code</th>
+               <th>Team Name</th>
+               <th>Progress</th>
+               <th>Penalty</th>
+               <th>Absolute Time</th>
+               <th>Corrected Time</th>
+               <th>Heading To</th>
+               <th>Controls</th>
+             </tr>
+           </thead>
+
               <tbody id="adminLeaderboardBody" class="divide-y divide-slate-800/60"></tbody>
             </table>
           </div>
@@ -1123,34 +1126,61 @@
       }
     }
 
-    function renderAdminLeaderboard(teams) {
-      const sorted = [...teams].sort((a, b) => {
-        if (a.is_disqualified !== b.is_disqualified) return a.is_disqualified ? 1 : -1;
-        if (b.current_step !== a.current_step) return b.current_step - a.current_step;
-        const timeA = a.last_scan_at ? new Date(a.last_scan_at).getTime() + (a.penalty_seconds * 1000) : Infinity;
-        const timeB = b.last_scan_at ? new Date(b.last_scan_at).getTime() + (b.penalty_seconds * 1000) : Infinity;
-        return timeA - timeB;
-      });
+     function formatDurationHMS(ms) {
+   if (!Number.isFinite(ms) || ms < 0) return "--:--:--";
+   const totalSec = Math.floor(ms / 1000);
+   const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+   const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+   const secs = String(totalSec % 60).padStart(2, "0");
+   return `${hrs}:${mins}:${secs}`;
+ }
 
-      document.getElementById("adminLeaderboardBody").innerHTML = sorted.map((t, idx) => {
-        const total = t.route_order.length;
-        const nextLoc = t.current_step < total ? (locationsMap[t.route_order[t.current_step]]?.name || t.route_order[t.current_step]) : "🏆 FINISHED";
-        return `
-          <tr class="${t.is_disqualified ? "opacity-40 line-through" : ""}">
-            <td class="py-2.5 font-mono font-bold text-emerald-400">#${idx + 1} ${t.team_code}</td>
-            <td class="font-bold text-white">${t.team_name}</td>
-            <td class="font-mono">${t.current_step}/${total}</td>
-            <td class="text-slate-300">${nextLoc}</td>
-            <td class="text-[11px]">${t.gps_status} ${t.penalty_seconds ? `(+${t.penalty_seconds/60}m)` : ""}</td>
-            <td class="space-x-1 whitespace-nowrap">
-              <button onclick="openTeamAudit('${t.team_code}')" class="px-2 py-1 bg-cyan-900/70 text-cyan-200 rounded-lg font-semibold">Audit</button>
-              <button onclick="adminAdvanceStep('${t.team_code}')" class="px-2 py-1 bg-slate-800 rounded-lg">+1</button>
-              <button onclick="adminResetDevice('${t.team_code}')" class="px-2 py-1 bg-slate-800 rounded-lg">Unlock</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
+ function renderAdminLeaderboard(teams) {
+   const startMs = gameConfig?.started_at ? new Date(gameConfig.started_at).getTime() : null;
+
+   const enriched = teams.map(t => {
+     const penaltySec = t.penalty_seconds || 0;
+     const absMs = (startMs && t.last_scan_at)
+       ? Math.max(0, new Date(t.last_scan_at).getTime() - startMs)
+       : Infinity;
+     const corrMs = Number.isFinite(absMs) ? absMs + (penaltySec * 1000) : Infinity;
+     return { ...t, penaltySec, absMs, corrMs };
+   });
+
+   const sorted = enriched.sort((a, b) => {
+     if (a.is_disqualified !== b.is_disqualified) return a.is_disqualified ? 1 : -1;
+     if (b.current_step !== a.current_step) return b.current_step - a.current_step;
+     return a.corrMs - b.corrMs;
+   });
+
+   document.getElementById("adminLeaderboardBody").innerHTML = sorted.map((t, idx) => {
+     const total = t.route_order.length;
+     const nextLoc = t.current_step < total
+       ? (locationsMap[t.route_order[t.current_step]]?.name || t.route_order[t.current_step])
+       : "🏆 FINISHED";
+     const penMins = Math.round(t.penaltySec / 60);
+     const absStr = formatDurationHMS(t.absMs);
+     const corrStr = formatDurationHMS(t.corrMs);
+
+     return `
+       <tr class="${t.is_disqualified ? "opacity-40 line-through" : ""}">
+         <td class="py-2.5 font-mono font-bold text-emerald-400 whitespace-nowrap">#${idx + 1} ${t.team_code}</td>
+         <td class="font-bold text-white">${t.team_name}</td>
+         <td class="font-mono">${t.current_step}/${total}</td>
+         <td class="font-mono ${penMins > 0 ? "text-amber-400 font-bold" : "text-slate-400"}">+${penMins} min</td>
+         <td class="font-mono text-slate-300">${absStr}</td>
+         <td class="font-mono font-bold text-cyan-300">${corrStr}</td>
+         <td class="text-slate-300 text-[11px]">${nextLoc}</td>
+         <td class="space-x-1 whitespace-nowrap">
+           <button onclick="openTeamAudit('${t.team_code}')" class="px-2 py-1 bg-cyan-900/70 text-cyan-200 rounded-lg font-semibold">Audit</button>
+           <button onclick="adminAdvanceStep('${t.team_code}')" class="px-2 py-1 bg-slate-800 rounded-lg">+1</button>
+           <button onclick="adminResetDevice('${t.team_code}')" class="px-2 py-1 bg-slate-800 rounded-lg">Unlock</button>
+         </td>
+       </tr>
+     `;
+   }).join("");
+ }
+
 
     async function openTeamAudit(teamCode) {
       const { data: logs } = await db.from("scan_logs").select("*").eq("team_code", teamCode).order("step_number");
