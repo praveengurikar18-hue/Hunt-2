@@ -251,9 +251,11 @@
               <option value="150" selected>2.5 Hours (150m)</option>
               <option value="180">3 Hours (180m)</option>
             </select>
-            <button onclick="setGameStatus('ACTIVE')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950">▶ START HUNT</button>
-            <button onclick="setGameStatus('PAUSED')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950">⏸ PAUSE</button>
-            <button onclick="setGameStatus('ENDED')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white">⏹ END</button>
+      
+         <button onclick="setGameStatus('ACTIVE')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-extrabold text-slate-950">▶ START HUNT</button>
+         <button onclick="setGameStatus('PAUSED')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950">⏸ PAUSE</button>
+         <button onclick="setGameStatus('ENDED')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-extrabold text-white">⏹ END</button>
+         <button onclick="setGameStatus('WAITING')" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-extrabold text-slate-200 border border-slate-600">↺ RESET</button>
           </div>
         </div>
 
@@ -279,7 +281,7 @@
           <h3 class="text-sm font-extrabold text-white mb-3">Live Leaderboard (Ranked by Checkpoints, then Net Time)</h3>
           <div class="overflow-x-auto max-h-96">
             <table class="w-full text-left text-xs">
-                         <thead class="text-slate-400 border-b border-slate-800">
+                                    <thead class="text-slate-400 border-b border-slate-800">
              <tr>
                <th class="py-2.5">Rank / Code</th>
                <th>Team Name</th>
@@ -291,6 +293,7 @@
                <th>Controls</th>
              </tr>
            </thead>
+
 
               <tbody id="adminLeaderboardBody" class="divide-y divide-slate-800/60"></tbody>
             </table>
@@ -490,21 +493,34 @@
       dot.className = `w-2 h-2 rounded-full animate-pulse ${gameConfig.status === "ACTIVE" ? "bg-emerald-400" : "bg-amber-400"}`;
     }
 
-    function startGlobalClockLoop() {
-      setInterval(() => {
-        if (!gameConfig || !gameConfig.started_at || gameConfig.status === "WAITING") return;
-        const badge = document.getElementById("globalTimerBadge");
-        badge.classList.remove("hidden");
-        const endMs = new Date(gameConfig.started_at).getTime() + gameConfig.duration_minutes * 60000;
-        const remMs = Math.max(0, endMs - Date.now());
-        const hrs = String(Math.floor(remMs / 3600000)).padStart(2, "0");
-        const mins = String(Math.floor((remMs % 3600000) / 60000)).padStart(2, "0");
-        const secs = String(Math.floor((remMs % 60000) / 1000)).padStart(2, "0");
-        badge.textContent = `${hrs}:${mins}:${secs}`;
+     function startGlobalClockLoop() {
+   setInterval(() => {
+     const badge = document.getElementById("globalTimerBadge");
+     if (!gameConfig || !gameConfig.started_at || gameConfig.status === "WAITING") {
+       badge.classList.add("hidden");
+       return;
+     }
+     badge.classList.remove("hidden");
 
-        if (currentTeam && gameConfig.status === "ACTIVE") updateHintAvailability();
-      }, 1000);
-    }
+     if (gameConfig.status === "ENDED") {
+       badge.textContent = "ENDED";
+       return;
+     }
+     if (gameConfig.status === "PAUSED") {
+       badge.textContent = "PAUSED";
+       return;
+     }
+
+     const endMs = new Date(gameConfig.started_at).getTime() + gameConfig.duration_minutes * 60000;
+     const remMs = Math.max(0, endMs - Date.now());
+     const hrs = String(Math.floor(remMs / 3600000)).padStart(2, "0");
+     const mins = String(Math.floor((remMs % 3600000) / 60000)).padStart(2, "0");
+     const secs = String(Math.floor((remMs % 60000) / 1000)).padStart(2, "0");
+     badge.textContent = `${hrs}:${mins}:${secs}`;
+
+     if (currentTeam && gameConfig.status === "ACTIVE") updateHintAvailability();
+   }, 1000);
+ }
 
     // =========================================================================
     // 3. PLAYER LOGIN, SESSION LOCK & GPS HANDLING
@@ -1038,16 +1054,43 @@
       renderPrintableQRs();
     }
 
-    async function setGameStatus(newStatus) {
-      if (!confirm(`Change hunt status to ${newStatus}?`)) return;
-      const updates = { status: newStatus, duration_minutes: parseInt(document.getElementById("durationSelect").value) };
-      if (newStatus === "ACTIVE" && !gameConfig.started_at) {
-        updates.started_at = new Date().toISOString();
-      }
-      if (newStatus === "WAITING") updates.started_at = null;
-      await db.from("game_config").update(updates).eq("id", 1);
-      refreshAdminData();
-    }
+     async function setGameStatus(newStatus) {
+   const promptMsg = newStatus === "WAITING"
+     ? "RESET the hunt timer back to WAITING? (Use this before starting a fresh trial or official run)"
+     : newStatus === "ENDED"
+     ? "END the hunt permanently and freeze the timer?"
+     : `Change hunt status to ${newStatus}?`;
+   if (!confirm(promptMsg)) return;
+
+   const updates = {
+     status: newStatus,
+     duration_minutes: parseInt(document.getElementById("durationSelect").value)
+   };
+   const nowIso = new Date().toISOString();
+
+   if (newStatus === "ACTIVE") {
+     if (!gameConfig.started_at || gameConfig.status === "ENDED") {
+       // Fresh start (or restarting after an ended trial run)
+       updates.started_at = nowIso;
+       updates.updated_at = null;
+     } else if (gameConfig.status === "PAUSED" && gameConfig.updated_at) {
+       // Resuming from pause: shift started_at forward by exact paused duration
+       const pausedMs = Date.now() - new Date(gameConfig.updated_at).getTime();
+       if (pausedMs > 0) {
+         updates.started_at = new Date(new Date(gameConfig.started_at).getTime() + pausedMs).toISOString();
+       }
+       updates.updated_at = null;
+     }
+   } else if (newStatus === "PAUSED" || newStatus === "ENDED") {
+     updates.updated_at = nowIso;
+   } else if (newStatus === "WAITING") {
+     updates.started_at = null;
+     updates.updated_at = null;
+   }
+
+   await db.from("game_config").update(updates).eq("id", 1);
+   refreshAdminData();
+ }
 
     function renderAdminMap(teams, autoFit = false) {
       const activeLocs = Object.values(locationsMap).filter(l => l.is_active);
@@ -1135,6 +1178,15 @@
    return `${hrs}:${mins}:${secs}`;
  }
 
+  function formatDurationHMS(ms) {
+   if (!Number.isFinite(ms) || ms < 0) return "--:--:--";
+   const totalSec = Math.floor(ms / 1000);
+   const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+   const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+   const secs = String(totalSec % 60).padStart(2, "0");
+   return `${hrs}:${mins}:${secs}`;
+ }
+
  function renderAdminLeaderboard(teams) {
    const startMs = gameConfig?.started_at ? new Date(gameConfig.started_at).getTime() : null;
 
@@ -1162,9 +1214,25 @@
      const absStr = formatDurationHMS(t.absMs);
      const corrStr = formatDurationHMS(t.corrMs);
 
+     // Distinct podium badges & row highlights for 1st, 2nd, and 3rd place
+     let rankBadge = `#${idx + 1}`;
+     let rowBg = "";
+     if (!t.is_disqualified && t.current_step > 0) {
+       if (idx === 0) {
+         rankBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-extrabold">🥇 1ST</span>`;
+         rowBg = "bg-amber-500/10";
+       } else if (idx === 1) {
+         rankBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-300 text-slate-950 font-extrabold">🥈 2ND</span>`;
+         rowBg = "bg-slate-400/10";
+       } else if (idx === 2) {
+         rankBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-700 text-white font-extrabold">🥉 3RD</span>`;
+         rowBg = "bg-amber-800/10";
+       }
+     }
+
      return `
-       <tr class="${t.is_disqualified ? "opacity-40 line-through" : ""}">
-         <td class="py-2.5 font-mono font-bold text-emerald-400 whitespace-nowrap">#${idx + 1} ${t.team_code}</td>
+       <tr class="${t.is_disqualified ? "opacity-40 line-through" : rowBg}">
+         <td class="py-2.5 font-mono font-bold text-emerald-400 whitespace-nowrap">${rankBadge} ${t.team_code}</td>
          <td class="font-bold text-white">${t.team_name}</td>
          <td class="font-mono">${t.current_step}/${total}</td>
          <td class="font-mono ${penMins > 0 ? "text-amber-400 font-bold" : "text-slate-400"}">+${penMins} min</td>
@@ -1180,7 +1248,6 @@
      `;
    }).join("");
  }
-
 
     async function openTeamAudit(teamCode) {
       const { data: logs } = await db.from("scan_logs").select("*").eq("team_code", teamCode).order("step_number");
